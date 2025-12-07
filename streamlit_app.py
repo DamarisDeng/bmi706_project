@@ -391,7 +391,6 @@ point = (
             alt.Tooltip('num_trial:Q', title='Trial Count')
         ]
     )
-    .add_params(year_brush)
 )
 
 # Combine map layers
@@ -438,7 +437,6 @@ intervention_lineChart = (
             alt.Tooltip('num_trial:Q', title='Trial Count')
         ]
     )
-    .add_params(year_brush)
     .properties(width=600, height=300)
 )
 
@@ -487,7 +485,6 @@ stackedBar_Chart = (
             alt.Tooltip('prop:Q', title='Proportion', format='.1%')
         ]
     )
-    .add_params(year_brush)
     .properties(width=600, height=300)
 )
 
@@ -534,7 +531,6 @@ pie_Chart = (
             alt.Tooltip('prop:Q', title='Proportion', format='.1%')
         ]
     )
-    .add_params(year_brush)
     .properties(width=400, height=300)
 )
 
@@ -543,56 +539,39 @@ pie_Chart = (
 # DASHBOARD LAYOUT
 # ============================================================================
 
-# Main layout: Large map on left, charts on right
-col_left, col_right = st.columns([1.2, 1])
+# Combine all charts vertically to share the year_brush selection
+# This is the only way to ensure the selection works across all charts in Streamlit
+combined_chart = alt.vconcat(
+    trial_lineChart.properties(title='📈 Temporal Trends by Study Status'),
+    trial_mapChart.properties(title='🗺️ Geographic Distribution'),
+    intervention_lineChart.properties(title='💊 Intervention Type - Temporal Trends'),
+    stackedBar_Chart.properties(title='💊 Intervention Type - Composition by Study Duration'),
+    pie_Chart.properties(title='🏢 Sponsor Type Composition')
+).resolve_scale(
+    color='independent'
+)
 
-# LEFT COLUMN: Large Map (Task 2)
-with col_left:
-    st.subheader("🗺️ Geographic Distribution")
-    st.altair_chart(trial_mapChart, use_container_width=True)
+# Display the combined chart
+st.altair_chart(combined_chart, use_container_width=True)
 
-    st.markdown("---")
-    # Task 1: Temporal Trends
-    st.subheader("📈 Temporal Trends by Study Status")
-    st.altair_chart(trial_lineChart, use_container_width=True)
-# RIGHT COLUMN: All other visualizations stacked
-with col_right:
+# Sponsor type explanatory text
+with st.expander("ℹ️ About Sponsor Types", expanded=False):
+    st.markdown("""
+    **INDUSTRY (20%)**: Pharmaceutical and biotech companies
 
-    # Task 3: Intervention Type Charts
-    st.subheader("💊 Intervention Type Analysis")
+    **OTHER (72%)**: Universities, academic medical centers,
+    non-profit hospitals, and cancer research organizations
 
-    # Intervention temporal trends
-    st.markdown("**Temporal Trends**")
-    st.altair_chart(intervention_lineChart, use_container_width=True)
+    **NIH (3.5%)**: US National Institutes of Health agencies
 
-    # Intervention duration composition
-    st.markdown("**Composition by Study Duration**")
-    st.altair_chart(stackedBar_Chart, use_container_width=True)
+    **NETWORK (2%)**: Research consortia and cooperative groups
 
-    st.markdown("---")
+    **OTHER_GOV (2%)**: Non-US government hospitals and health agencies
 
-    # Task 4: Sponsor Type Composition
-    st.subheader("🏢 Sponsor Type Composition")
-    st.altair_chart(pie_Chart, use_container_width=True)
+    **FED (0.1%)**: US Federal government agencies excluding NIH
 
-    # Sponsor type explanatory text
-    with st.expander("ℹ️ About Sponsor Types", expanded=False):
-        st.markdown("""
-        **INDUSTRY (20%)**: Pharmaceutical and biotech companies
-
-        **OTHER (72%)**: Universities, academic medical centers,
-        non-profit hospitals, and cancer research organizations
-
-        **NIH (3.5%)**: US National Institutes of Health agencies
-
-        **NETWORK (2%)**: Research consortia and cooperative groups
-
-        **OTHER_GOV (2%)**: Non-US government hospitals and health agencies
-
-        **FED (0.1%)**: US Federal government agencies excluding NIH
-
-        **INDIV (<0.1%)**: Individual physician investigators
-        """)
+    **INDIV (<0.1%)**: Individual physician investigators
+    """)
 
 # Footer
 st.markdown("---")
