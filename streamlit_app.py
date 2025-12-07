@@ -556,9 +556,6 @@ with col_left:
     st.altair_chart(trial_lineChart, use_container_width=True)
 # RIGHT COLUMN: All other visualizations stacked
 with col_right:
-    
-
-    
 
     # Task 3: Intervention Type Charts
     st.subheader("💊 Intervention Type Analysis")
