@@ -25,7 +25,7 @@ def load_and_process_data():
     Applies all transformations from the Jupyter notebook.
     """
     # Load raw data with proper encoding
-    breast_data = pd.read_csv('bmi706_cece_project_fix2/data/breast_cancer.csv', encoding='utf-8', encoding_errors='ignore')
+    breast_data = pd.read_csv('data/breast_cancer.csv', encoding='utf-8', encoding_errors='ignore')
 
     # Add country column (separate 'site_countries')
     breast_data = (
@@ -214,23 +214,15 @@ def prepare_intervention_data(df, selected_country="All", selected_status="All")
 
 
 @st.cache_data
-def get_available_countries(df, selected_status):
-    """Get list of countries that have data for the selected status."""
-    if selected_status == "All":
-        return sorted(df['country'].unique())
-    else:
-        filtered = df[df['study_status_grouped'] == selected_status]
-        return sorted(filtered['country'].unique())
+def get_all_countries(df):
+    """Get list of all countries in dataset."""
+    return sorted(df['country'].unique())
 
 
 @st.cache_data
-def get_available_statuses(df, selected_country):
-    """Get list of statuses that have data for the selected country."""
-    if selected_country == "All":
-        return sorted(df['study_status_grouped'].unique())
-    else:
-        filtered = df[df['country'] == selected_country]
-        return sorted(filtered['study_status_grouped'].unique())
+def get_all_statuses(df):
+    """Get list of all study statuses in dataset."""
+    return sorted(df['study_status_grouped'].unique())
 
 
 # ============================================================================
@@ -260,41 +252,21 @@ if 'filter_country' not in st.session_state:
 filter_col1, filter_col2, filter_col3 = st.columns([1, 1, 2])
 
 with filter_col1:
-    # Study status selector
-    available_statuses = get_available_statuses(df, st.session_state.filter_country)
-
-    # Get current index based on session state
-    try:
-        status_index = (["All"] + available_statuses).index(st.session_state.filter_status)
-    except ValueError:
-        status_index = 0  # Default to "All" if not found
-        st.session_state.filter_status = "All"
-
-    # Use key parameter to auto-sync with session state
+    # Study status selector - NO dependency on country
+    all_statuses = get_all_statuses(df)
     st.selectbox(
         "Study Status",
-        ["All"] + available_statuses,
-        index=status_index,
-        key="filter_status"  # Automatically updates st.session_state.filter_status
+        ["All"] + all_statuses,
+        key="filter_status"
     )
 
 with filter_col2:
-    # Country selector
-    available_countries = get_available_countries(df, st.session_state.filter_status)
-
-    # Get current index based on session state
-    try:
-        country_index = (["All"] + available_countries).index(st.session_state.filter_country)
-    except ValueError:
-        country_index = 0
-        st.session_state.filter_country = "All"
-
-    # Use key parameter to auto-sync with session state
+    # Country selector - NO dependency on status
+    all_countries = get_all_countries(df)
     st.selectbox(
         "Country",
-        ["All"] + available_countries,
-        index=country_index,
-        key="filter_country"  # Automatically updates st.session_state.filter_country
+        ["All"] + all_countries,
+        key="filter_country"
     )
 
 # Access filters from session state
@@ -303,6 +275,14 @@ selected_country = st.session_state.filter_country
 
 # Prepare intervention data with current filters
 df_intervention = prepare_intervention_data(df, selected_country, selected_status)
+
+# Display result count feedback
+if selected_country != "All" or selected_status != "All":
+    result_count = len(df_intervention)
+    if result_count == 0:
+        st.warning(f"⚠️ No trials found for Status='{selected_status}' and Country='{selected_country}'. Try different filters.")
+    else:
+        st.info(f"📊 Showing {result_count:,} trials with current filters")
 
 with filter_col3:
     st.info(
