@@ -238,16 +238,19 @@ st.markdown(
     "geographic distribution, and research characteristics"
 )
 
-# Sidebar with global filters
-with st.sidebar:
-    st.header("🔍 Filters")
+# Filters in main content area
+st.header("🔍 Filters")
 
-    # Initialize session state for filters if not exists
-    if 'selected_status' not in st.session_state:
-        st.session_state.selected_status = "All"
-    if 'selected_country' not in st.session_state:
-        st.session_state.selected_country = "All"
+# Initialize session state for filters if not exists
+if 'selected_status' not in st.session_state:
+    st.session_state.selected_status = "All"
+if 'selected_country' not in st.session_state:
+    st.session_state.selected_country = "All"
 
+# Filters in horizontal layout
+filter_col1, filter_col2, filter_col3 = st.columns([1, 1, 2])
+
+with filter_col1:
     # Study status selector
     available_statuses = get_available_statuses(df, st.session_state.selected_country)
     selected_status = st.selectbox(
@@ -257,6 +260,7 @@ with st.sidebar:
     )
     st.session_state.selected_status = selected_status
 
+with filter_col2:
     # Country selector
     available_countries = get_available_countries(df, selected_status)
     selected_country = st.selectbox(
@@ -266,16 +270,13 @@ with st.sidebar:
     )
     st.session_state.selected_country = selected_country
 
-    st.markdown("---")
-    st.markdown(
-        "**Year Selection**: Use the brush tool on the temporal trends chart "
-        "to select a year range"
-    )
-    st.markdown("---")
+with filter_col3:
     st.info(
-        "💡 Tip: All charts respond to the filters and year brush selection. "
-        "Drag across the temporal trends chart to filter by year range."
+        "💡 **Year Selection**: Drag across the temporal trends chart to filter by year range. "
+        "All charts respond to the filters and year brush selection."
     )
+
+st.markdown("---")
 
 
 # Create Altair parameter bindings for filters
@@ -335,7 +336,7 @@ trial_lineChart = (
         ]
     )
     .add_params(year_brush)
-    .properties(width=600, height=300)
+    .properties(width=900, height=200)
 )
 
 
@@ -350,7 +351,7 @@ world = alt.topo_feature(data.world_110m.url, 'countries')
 background = (
     alt.Chart(world)
     .mark_geoshape(fill='lightgray', stroke='white')
-    .properties(width=600, height=300)
+    .properties(width=900, height=500)
     .project('equirectangular')
 )
 
@@ -394,7 +395,7 @@ point = (
 )
 
 # Combine map layers
-trial_mapChart = (background + point).properties(width=600, height=300)
+trial_mapChart = (background + point).properties(width=900, height=500)
 
 
 # ============================================================================
