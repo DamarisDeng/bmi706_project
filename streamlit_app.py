@@ -350,7 +350,7 @@ trial_lineChart = (
         ]
     )
     .add_params(year_brush)
-    .properties(width=900, height=200)
+    .properties(width=500, height=200)
 )
 
 
@@ -365,7 +365,7 @@ world = alt.topo_feature(data.world_110m.url, 'countries')
 background = (
     alt.Chart(world)
     .mark_geoshape(fill='lightgray', stroke='white')
-    .properties(width=900, height=500)
+    .properties(width=500, height=400)
     .project('equirectangular')
 )
 
