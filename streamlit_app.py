@@ -251,33 +251,55 @@ st.markdown(
 st.header("🔍 Filters")
 
 # Initialize session state for filters if not exists
-if 'selected_status' not in st.session_state:
-    st.session_state.selected_status = "All"
-if 'selected_country' not in st.session_state:
-    st.session_state.selected_country = "All"
+if 'filter_status' not in st.session_state:
+    st.session_state.filter_status = "All"
+if 'filter_country' not in st.session_state:
+    st.session_state.filter_country = "All"
 
 # Filters in horizontal layout
 filter_col1, filter_col2, filter_col3 = st.columns([1, 1, 2])
 
 with filter_col1:
     # Study status selector
-    available_statuses = get_available_statuses(df, st.session_state.selected_country)
-    selected_status = st.selectbox(
+    available_statuses = get_available_statuses(df, st.session_state.filter_country)
+
+    # Get current index based on session state
+    try:
+        status_index = (["All"] + available_statuses).index(st.session_state.filter_status)
+    except ValueError:
+        status_index = 0  # Default to "All" if not found
+        st.session_state.filter_status = "All"
+
+    # Use key parameter to auto-sync with session state
+    st.selectbox(
         "Study Status",
         ["All"] + available_statuses,
-        index=0
+        index=status_index,
+        key="filter_status"  # Automatically updates st.session_state.filter_status
     )
-    st.session_state.selected_status = selected_status
 
 with filter_col2:
     # Country selector
-    available_countries = get_available_countries(df, selected_status)
-    selected_country = st.selectbox(
+    available_countries = get_available_countries(df, st.session_state.filter_status)
+
+    # Get current index based on session state
+    try:
+        country_index = (["All"] + available_countries).index(st.session_state.filter_country)
+    except ValueError:
+        country_index = 0
+        st.session_state.filter_country = "All"
+
+    # Use key parameter to auto-sync with session state
+    st.selectbox(
         "Country",
         ["All"] + available_countries,
-        index=0
+        index=country_index,
+        key="filter_country"  # Automatically updates st.session_state.filter_country
     )
-    st.session_state.selected_country = selected_country
+
+# Access filters from session state
+selected_status = st.session_state.filter_status
+selected_country = st.session_state.filter_country
 
 # Prepare intervention data with current filters
 df_intervention = prepare_intervention_data(df, selected_country, selected_status)
