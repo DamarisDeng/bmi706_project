@@ -79,7 +79,7 @@ def load_and_process_data():
     ]
 
     # Load coordinate data with proper encoding
-    coord_data = pd.read_csv('bmi706_cece_project_fix2/data/world_coord.csv', encoding='utf-8', encoding_errors='ignore')
+    coord_data = pd.read_csv('data/world_coord.csv', encoding='utf-8', encoding_errors='ignore')
     coord_data = coord_data.drop(
         columns=['usa_state_code', 'usa_state_latitude', 'usa_state_longitude', 'usa_state']
     )
