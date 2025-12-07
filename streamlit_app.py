@@ -126,18 +126,26 @@ def load_and_process_data():
 
 
 @st.cache_data
-def prepare_intervention_data(df):
+def prepare_intervention_data(df, selected_country="All", selected_status="All"):
     """
     Prepare intervention data in long format for visualization.
+    Applies filters BEFORE melting to reduce data volume.
     """
+    # Filter data FIRST to reduce volume before melting
+    filtered_df = df.copy()
+    if selected_country != "All":
+        filtered_df = filtered_df[filtered_df['country'] == selected_country]
+    if selected_status != "All":
+        filtered_df = filtered_df[filtered_df['study_status_grouped'] == selected_status]
+
     # Get intervention columns
-    intervention_cols = [col for col in df.columns if col.startswith('has')]
+    intervention_cols = [col for col in filtered_df.columns if col.startswith('has')]
     intervention_cols.remove('has_dmc_clean')
 
-    other_cols = [col for col in df.columns if col not in intervention_cols]
+    other_cols = [col for col in filtered_df.columns if col not in intervention_cols]
 
-    # Melt to long format
-    df_intervention_long = df.melt(
+    # Melt to long format (NOW on filtered data)
+    df_intervention_long = filtered_df.melt(
         id_vars=other_cols,
         value_vars=intervention_cols,
         var_name='intervention_type',
@@ -205,6 +213,7 @@ def prepare_intervention_data(df):
     return df_intervention_long
 
 
+@st.cache_data
 def get_available_countries(df, selected_status):
     """Get list of countries that have data for the selected status."""
     if selected_status == "All":
@@ -214,6 +223,7 @@ def get_available_countries(df, selected_status):
         return sorted(filtered['country'].unique())
 
 
+@st.cache_data
 def get_available_statuses(df, selected_country):
     """Get list of statuses that have data for the selected country."""
     if selected_country == "All":
@@ -229,7 +239,6 @@ def get_available_statuses(df, selected_country):
 
 # Load data
 df = load_and_process_data()
-df_intervention = prepare_intervention_data(df)
 
 # Title and description
 st.title("🎗️ Breast Cancer Clinical Trials Dashboard")
@@ -269,6 +278,9 @@ with filter_col2:
         index=0
     )
     st.session_state.selected_country = selected_country
+
+# Prepare intervention data with current filters
+df_intervention = prepare_intervention_data(df, selected_country, selected_status)
 
 with filter_col3:
     st.info(
@@ -364,17 +376,11 @@ point = (
     .transform_filter(
         f"'{selected_status}' == 'All' || datum.study_status_grouped == '{selected_status}'"
     )
+    .transform_filter(year_brush)
     .transform_aggregate(
         num_trial='count()',
         latitude='mean(latitude)',
         longitude='mean(longitude)',
-        groupby=['start_year', 'country']
-    )
-    .transform_filter(year_brush)
-    .transform_aggregate(
-        latitude='mean(latitude)',
-        longitude='mean(longitude)',
-        num_trial='sum(num_trial)',
         groupby=['country']
     )
     .mark_circle(opacity=0.6, color='steelblue')
